@@ -1,8 +1,10 @@
 import { CreateUserDto } from '@/user/dto/createUser.dto';
+import { LoginDto } from '@/user/dto/loginUser.dto';
 import { IUserResponse } from '@/user/types/userResponse.interface';
 import { UserEntity } from '@/user/user.entity';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { compare } from 'bcrypt';
 import { sign } from 'jsonwebtoken';
 import { Repository } from 'typeorm';
 
@@ -40,8 +42,32 @@ export class UserService {
     return this.generateUserResponse(savedUser);
   }
 
-  async loginUser(loginUserDto: any): Promise<UserEntity> {
-    return {} as UserEntity;
+  async loginUser(loginUserDto: LoginDto): Promise<UserEntity> {
+    const user = await this.userRepository.findOne({
+      where: {
+        email: loginUserDto.email,
+      },
+    });
+
+    if (!user) {
+      throw new HttpException(
+        'Wrong email or password',
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    const matchPassword = await compare(loginUserDto.password, user.password!);
+
+    if (!matchPassword) {
+      throw new HttpException(
+        'Wrong email or password',
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    delete user.password;
+
+    return user;
   }
 
   generateToken(user: UserEntity): string {
