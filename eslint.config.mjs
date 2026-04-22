@@ -22,7 +22,7 @@ export default tseslint.config(
         // projectService: true,
         // tsconfigRootDir: import.meta.dirname,
         project: './tsconfig.json',
-        tsconfigRootDir: import.meta.dirname,
+        tsconfigRootDir: __dirname,
       },
     },
   },

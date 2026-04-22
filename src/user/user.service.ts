@@ -1,7 +1,7 @@
 import { CreateUserDto } from '@/user/dto/createUser.dto';
 import { IUserResponse } from '@/user/types/userResponse.interface';
 import { UserEntity } from '@/user/user.entity';
-import { Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { sign } from 'jsonwebtoken';
 import { Repository } from 'typeorm';
@@ -17,12 +17,34 @@ export class UserService {
     const newUser = new UserEntity();
     Object.assign(newUser, createUserDto);
 
+    const userByEmail = await this.userRepository.findOne({
+      where: {
+        email: createUserDto.email,
+      },
+    });
+
+    const userByUsername = await this.userRepository.findOne({
+      where: {
+        username: createUserDto.username,
+      },
+    });
+
+    if (userByEmail || userByUsername) {
+      throw new HttpException(
+        'Email or username is already taken',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
     const savedUser = await this.userRepository.save(newUser);
     return this.generateUserResponse(savedUser);
   }
 
+  async loginUser(loginUserDto: any): Promise<UserEntity> {
+    return {} as UserEntity;
+  }
+
   generateToken(user: UserEntity): string {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return
     return sign(
       {
         id: user.id,
