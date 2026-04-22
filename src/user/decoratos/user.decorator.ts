@@ -1,17 +1,15 @@
+import { AuthRequest } from '@/types/expressRequest.interface';
+import { UserEntity } from '@/user/user.entity';
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 
-export const User = createParamDecorator((data: any, ctx: ExecutionContext) => {
-  const request = ctx.switchToHttp().getRequest();
+export const User = createParamDecorator(
+  (data: keyof UserEntity, ctx: ExecutionContext) => {
+    const request = ctx.switchToHttp().getRequest<AuthRequest>();
 
-  const user = request.user;
+    const user = request.user;
 
-  if (!user) {
-    return null;
-  }
+    if (!user) return null;
 
-  if (data) {
-    return user[data];
-  }
-
-  return user;
-});
+    return data ? user[data] : user;
+  },
+);

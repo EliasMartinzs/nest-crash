@@ -1,3 +1,4 @@
+import { AuthRequest } from '@/types/expressRequest.interface';
 import {
   CanActivate,
   ExecutionContext,
@@ -12,7 +13,7 @@ export class AuthGuard implements CanActivate {
   canActivate(
     context: ExecutionContext,
   ): boolean | Promise<boolean> | Observable<boolean> {
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<AuthRequest>();
 
     if (request.user.id) {
       return true;
