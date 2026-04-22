@@ -1,9 +1,10 @@
-import type { AuthRequest } from '@/types/expressRequest.interface';
+import { User } from '@/user/decoratos/user.decorator';
 import { CreateUserDto } from '@/user/dto/createUser.dto';
 import { LoginDto } from '@/user/dto/loginUser.dto';
+import { AuthGuard } from '@/user/guards/auth.guards';
 import { IUserResponse } from '@/user/types/userResponse.interface';
 import { UserService } from '@/user/user.service';
-import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 
 @Controller()
 export class UserController {
@@ -23,8 +24,8 @@ export class UserController {
   }
 
   @Get('user')
-  async getCurrentUser(@Req() request: AuthRequest): Promise<IUserResponse> {
-    console.log(request.user);
-    return this.userService.generateUserResponse(request.user);
+  @UseGuards(AuthGuard)
+  async getCurrentUser(@User() user): Promise<IUserResponse> {
+    return this.userService.generateUserResponse(user);
   }
 }
