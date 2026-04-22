@@ -7,6 +7,8 @@ const config: PostgresConnectionOptions = {
   username: 'devuser',
   password: '1234',
   database: 'nest-crash',
+  entities: [__dirname + '/**/*.entity.{ts,js}'],
+  synchronize: true, // dont use on production
 };
 
 export default config;
