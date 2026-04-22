@@ -70,6 +70,23 @@ export class UserService {
     return user;
   }
 
+  async findById(id: number): Promise<UserEntity> {
+    const user = await this.userRepository.findOne({
+      where: {
+        id,
+      },
+    });
+
+    if (!user) {
+      throw new HttpException(
+        `User with ID ${id} not found`,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    return user;
+  }
+
   generateToken(user: UserEntity): string {
     return sign(
       {
@@ -82,6 +99,10 @@ export class UserService {
   }
 
   generateUserResponse(user: UserEntity): IUserResponse {
+    if (!user.id) {
+      throw new HttpException('User data is missing', HttpStatus.BAD_REQUEST);
+    }
+
     return {
       user: {
         ...user,
