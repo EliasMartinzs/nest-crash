@@ -1,6 +1,6 @@
-import { ArticleEntity } from '@/article/article.entity';
+import { Article } from '@/article/types/article.type';
 
 export interface IArticlesReponse {
-  articles: ArticleEntity[];
+  articles: Article[];
   articlesCount: number;
 }

@@ -19,7 +19,7 @@ export class ArticleService {
     private readonly userRepository: Repository<UserEntity>,
   ) {}
 
-  async findAll(query: any): Promise<IArticlesReponse> {
+  async findAll(currentUserId: number, query: any): Promise<IArticlesReponse> {
     const queryBuilder = this.articleRepository
       .createQueryBuilder('articles')
       .leftJoinAndSelect('articles.author', 'author');
@@ -36,6 +36,26 @@ export class ArticleService {
       });
     }
 
+    if (query.favorited) {
+      const author = await this.userRepository.findOne({
+        where: {
+          username: query.favorited,
+        },
+        relations: ['favorites'],
+      });
+
+      if (!author || author.favorites.length === 0) {
+        return {
+          articles: [],
+          articlesCount: 0,
+        };
+      }
+
+      const favoritedIds = author.favorites.map((fav) => fav.id);
+
+      queryBuilder.andWhere('articles.id IN (:...ids)', { ids: favoritedIds });
+    }
+
     queryBuilder.orderBy('articles.createdAt', 'DESC');
 
     const articlesCount = await queryBuilder.clone().getCount();
@@ -48,8 +68,31 @@ export class ArticleService {
 
     const articles = await queryBuilder.getMany();
 
+    let userFavoresIds: number[] = [];
+
+    if (currentUserId) {
+      const currentUser = await this.userRepository.findOne({
+        where: {
+          id: currentUserId,
+        },
+        relations: ['favorites'],
+      });
+
+      if (currentUser) {
+        userFavoresIds = currentUser
+          ? currentUser.favorites.map((art) => art.id)
+          : [];
+      }
+    }
+
+    const articlesWithFavorited = articles.map((article) => {
+      const favorited = userFavoresIds.includes(article.id);
+
+      return { ...article, favorited };
+    });
+
     return {
-      articles,
+      articles: articlesWithFavorited,
       articlesCount,
     };
   }

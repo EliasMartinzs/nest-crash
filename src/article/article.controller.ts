@@ -69,8 +69,11 @@ export class ArticleController {
   }
 
   @Get()
-  async findAll(@Query() query: any): Promise<IArticlesReponse> {
-    return await this.articleService.findAll(query);
+  async findAll(
+    @User('id') currentUserId: number,
+    @Query() query: any,
+  ): Promise<IArticlesReponse> {
+    return await this.articleService.findAll(currentUserId, query);
   }
 
   @Post(':slug/favorite')
