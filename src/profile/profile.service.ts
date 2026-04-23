@@ -30,7 +30,20 @@ export class ProfileService {
       throw new HttpException('Profile not found', HttpStatus.NOT_FOUND);
     }
 
-    return { ...profile, following: false };
+    let isFollowed = false;
+
+    if (currentUserid) {
+      const follow = await this.followRepository.findOne({
+        where: {
+          followerId: currentUserid,
+          followingId: profile.id,
+        },
+      });
+
+      isFollowed = Boolean(follow);
+    }
+
+    return { ...profile, following: isFollowed };
   }
 
   async followProfile(
@@ -69,6 +82,28 @@ export class ProfileService {
     }
 
     return { ...followingProfile, following: true };
+  }
+
+  async unfollowProfile(
+    currentUserId,
+    followingUsername,
+  ): Promise<Profiletype> {
+    const followingProfile = await this.userRepository.findOne({
+      where: {
+        username: followingUsername,
+      },
+    });
+
+    if (!followingProfile) {
+      throw new HttpException('Profile does not exist', HttpStatus.NOT_FOUND);
+    }
+
+    await this.followRepository.delete({
+      followerId: currentUserId,
+      followingId: followingProfile.id,
+    });
+
+    return { ...followingProfile, following: false };
   }
 
   generateProfileResponse(profile: Profiletype): IProfileResponse {

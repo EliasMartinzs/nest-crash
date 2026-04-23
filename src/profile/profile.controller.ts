@@ -1,7 +1,14 @@
 import { IProfileResponse } from '@/profile/types/profileReponse.inferface';
 import { User } from '@/user/decoratos/user.decorator';
 import { AuthGuard } from '@/user/guards/auth.guards';
-import { Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ProfileService } from './profile.service';
 
 @Controller('profiles')
@@ -33,5 +40,19 @@ export class ProfileController {
     );
 
     return this.profileService.generateProfileResponse(newFollow);
+  }
+
+  @Delete(':username/follow')
+  @UseGuards(AuthGuard)
+  async unfollowProfile(
+    @User('id') currentUserId: number,
+    @Param('username') profileUsername: string,
+  ): Promise<IProfileResponse> {
+    const unfollow = await this.profileService.unfollowProfile(
+      currentUserId,
+      profileUsername,
+    );
+
+    return this.profileService.generateProfileResponse(unfollow);
   }
 }
