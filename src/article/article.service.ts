@@ -1,18 +1,55 @@
 import { ArticleEntity } from '@/article/article.entity';
 import { CreateArticleDto } from '@/article/dto/createArticle.dto';
 import { UpdateArticleDTo } from '@/article/dto/updateArticle.dto';
-import { IArticleResponse } from '@/article/types/articlesReponse.interface';
+import { IArticleResponse } from '@/article/types/articleReponse.interface';
+import { IArticlesReponse } from '@/article/types/articlesResponse.inteface';
 import { UserEntity } from '@/user/user.entity';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import slugify from 'slugify';
 import { DeleteResult, Repository } from 'typeorm';
+
 @Injectable()
 export class ArticleService {
   constructor(
     @InjectRepository(ArticleEntity)
     private readonly articleRepository: Repository<ArticleEntity>,
   ) {}
+
+  async findAll(query: any): Promise<IArticlesReponse> {
+    const queryBuilder = this.articleRepository
+      .createQueryBuilder('articles')
+      .leftJoinAndSelect('articles.author', 'author');
+
+    if (query.tag) {
+      queryBuilder.andWhere('articles.tagList LIKE :tag', {
+        tag: `%${query.tag}%`,
+      });
+    }
+
+    if (query.author) {
+      queryBuilder.andWhere('author.username = :username', {
+        username: query.author,
+      });
+    }
+
+    queryBuilder.orderBy('articles.createdAt', 'DESC');
+
+    const articlesCount = await queryBuilder.clone().getCount();
+
+    const limit = Number(query.limit) || 10;
+    const offset = Number(query.offset) || 0;
+
+    queryBuilder.limit(limit);
+    queryBuilder.offset(offset);
+
+    const articles = await queryBuilder.getMany();
+
+    return {
+      articles,
+      articlesCount,
+    };
+  }
 
   async createArticle(user: UserEntity, createArticleDto: CreateArticleDto) {
     const article = new ArticleEntity();

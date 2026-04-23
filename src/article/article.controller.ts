@@ -1,7 +1,8 @@
 import { ArticleService } from '@/article/article.service';
 import { CreateArticleDto } from '@/article/dto/createArticle.dto';
 import { UpdateArticleDTo } from '@/article/dto/updateArticle.dto';
-import { IArticleResponse } from '@/article/types/articlesReponse.interface';
+import { IArticleResponse } from '@/article/types/articleReponse.interface';
+import { IArticlesReponse } from '@/article/types/articlesResponse.inteface';
 import { User } from '@/user/decoratos/user.decorator';
 import { AuthGuard } from '@/user/guards/auth.guards';
 import { UserEntity } from '@/user/user.entity';
@@ -13,6 +14,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 
@@ -64,5 +66,10 @@ export class ArticleController {
     );
 
     return this.articleService.generateArticleResponse(updatedArticle);
+  }
+
+  @Get()
+  async findAll(@Query() query: any): Promise<IArticlesReponse> {
+    return await this.articleService.findAll(query);
   }
 }
