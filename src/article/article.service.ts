@@ -14,6 +14,9 @@ export class ArticleService {
   constructor(
     @InjectRepository(ArticleEntity)
     private readonly articleRepository: Repository<ArticleEntity>,
+
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
   ) {}
 
   async findAll(query: any): Promise<IArticlesReponse> {
@@ -62,6 +65,39 @@ export class ArticleService {
     article.slug = this.generateSlug(article.title);
     article.author = user;
     return this.articleRepository.save(article);
+  }
+
+  async addFavoriteArticle(
+    currentUserId: number,
+    slug: string,
+  ): Promise<IArticleResponse> {
+    const user = await this.userRepository.findOne({
+      where: { id: currentUserId },
+      relations: ['favorites'],
+    });
+
+    if (!user) {
+      throw new HttpException(
+        `No user found with ${currentUserId}`,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const article = await this.findBySlug(slug);
+
+    const isAlreadyFavorite = user.favorites.some(
+      (fav) => fav.id === article.id,
+    );
+
+    if (!isAlreadyFavorite) {
+      user.favorites.push(article);
+      article.favoritesCount++;
+
+      await this.userRepository.save(user);
+      await this.articleRepository.save(article);
+    }
+
+    return this.generateArticleResponse(article);
   }
 
   async getSingleArticle(slug: string): Promise<ArticleEntity> {
