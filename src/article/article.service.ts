@@ -1,5 +1,6 @@
 import { ArticleEntity } from '@/article/article.entity';
-import { CreateArticleDto } from '@/article/dto/createArticleDto';
+import { CreateArticleDto } from '@/article/dto/createArticle.dto';
+import { UpdateArticleDTo } from '@/article/dto/updateArticle.dto';
 import { IArticleResponse } from '@/article/types/articlesReponse.interface';
 import { UserEntity } from '@/user/user.entity';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
@@ -39,12 +40,30 @@ export class ArticleService {
     const article = await this.findBySlug(slug);
 
     if (article.author.id !== currentUserId) {
-      if (!article) {
-        throw new HttpException('You are not an author', HttpStatus.FORBIDDEN);
-      }
+      throw new HttpException('You are not an author', HttpStatus.FORBIDDEN);
     }
 
     return await this.articleRepository.delete({ slug });
+  }
+
+  async updateArticle(
+    slug: string,
+    currentUseId: number,
+    updateArticleDto: UpdateArticleDTo,
+  ): Promise<ArticleEntity> {
+    const article = await this.findBySlug(slug);
+
+    if (article.author.id !== currentUseId) {
+      throw new HttpException('You are not an author!', HttpStatus.FORBIDDEN);
+    }
+
+    if (updateArticleDto.title) {
+      article.slug = this.generateSlug(updateArticleDto.title);
+    }
+
+    Object.assign(article, updateArticleDto);
+
+    return await this.articleRepository.save(article);
   }
 
   async findBySlug(slug: string): Promise<ArticleEntity> {
