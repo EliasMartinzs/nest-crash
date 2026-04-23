@@ -5,7 +5,7 @@ import { UserEntity } from '@/user/user.entity';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import slugify from 'slugify';
-import { Repository } from 'typeorm';
+import { DeleteResult, Repository } from 'typeorm';
 @Injectable()
 export class ArticleService {
   constructor(
@@ -23,11 +23,31 @@ export class ArticleService {
 
     article.slug = this.generateSlug(article.title);
     article.author = user;
-
     return this.articleRepository.save(article);
   }
 
   async getSingleArticle(slug: string): Promise<ArticleEntity> {
+    const article = await this.findBySlug(slug);
+
+    return article;
+  }
+
+  async deleteArticle(
+    slug: string,
+    currentUserId: number,
+  ): Promise<DeleteResult> {
+    const article = await this.findBySlug(slug);
+
+    if (article.author.id !== currentUserId) {
+      if (!article) {
+        throw new HttpException('You are not an author', HttpStatus.FORBIDDEN);
+      }
+    }
+
+    return await this.articleRepository.delete({ slug });
+  }
+
+  async findBySlug(slug: string): Promise<ArticleEntity> {
     const article = await this.articleRepository.findOne({
       where: {
         slug,
@@ -35,7 +55,10 @@ export class ArticleService {
     });
 
     if (!article) {
-      throw new HttpException('Article not found', HttpStatus.NOT_FOUND);
+      throw new HttpException(
+        'Article is not foun with this slug',
+        HttpStatus.NOT_FOUND,
+      );
     }
 
     return article;
