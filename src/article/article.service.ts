@@ -70,7 +70,7 @@ export class ArticleService {
   async addFavoriteArticle(
     currentUserId: number,
     slug: string,
-  ): Promise<IArticleResponse> {
+  ): Promise<ArticleEntity> {
     const user = await this.userRepository.findOne({
       where: { id: currentUserId },
       relations: ['favorites'],
@@ -97,7 +97,41 @@ export class ArticleService {
       await this.articleRepository.save(article);
     }
 
-    return this.generateArticleResponse(article);
+    return article;
+  }
+
+  async removeFavoriteArticle(
+    currentUserId: number,
+    slug: string,
+  ): Promise<ArticleEntity> {
+    const user = await this.userRepository.findOne({
+      where: { id: currentUserId },
+      relations: ['favorites'],
+    });
+
+    if (!user) {
+      throw new HttpException(
+        `No user found with ${currentUserId}`,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const article = await this.findBySlug(slug);
+
+    const index = user.favorites.findIndex((fav) => fav.id === article.id);
+
+    if (index !== -1) {
+      user.favorites.splice(index, 1);
+
+      if (article.favoritesCount > 0) {
+        article.favoritesCount--;
+      }
+
+      await this.userRepository.save(user);
+      await this.articleRepository.save(article);
+    }
+
+    return article;
   }
 
   async getSingleArticle(slug: string): Promise<ArticleEntity> {

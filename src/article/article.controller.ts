@@ -79,6 +79,25 @@ export class ArticleController {
     @User('id') currentUserId: number,
     @Param('slug') slug: string,
   ): Promise<IArticleResponse> {
-    return await this.articleService.addFavoriteArticle(currentUserId, slug);
+    const article = await this.articleService.addFavoriteArticle(
+      currentUserId,
+      slug,
+    );
+
+    return this.articleService.generateArticleResponse(article);
+  }
+
+  @Delete(':slug/delete')
+  @UseGuards(AuthGuard)
+  async removeArticleFromFavorites(
+    @User('id') currentUserId: number,
+    @Param('slug') slug: string,
+  ): Promise<IArticleResponse> {
+    const article = await this.articleService.removeFavoriteArticle(
+      currentUserId,
+      slug,
+    );
+
+    return this.articleService.generateArticleResponse(article);
   }
 }
