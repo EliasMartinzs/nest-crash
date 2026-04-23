@@ -36,6 +36,12 @@ export class ArticleController {
     return this.articleService.generateArticleResponse(newArticle);
   }
 
+  @Get('feed')
+  @UseGuards(AuthGuard)
+  async getUserFeed(@User('id') currentUserId: number, @Query() query: any) {
+    return await this.articleService.getFeed(currentUserId, query);
+  }
+
   @Get(':slug')
   @UseGuards(AuthGuard)
   async getArticle(@Param('slug') slug: string): Promise<IArticleResponse> {

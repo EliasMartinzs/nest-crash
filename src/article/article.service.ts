@@ -3,6 +3,7 @@ import { CreateArticleDto } from '@/article/dto/createArticle.dto';
 import { UpdateArticleDTo } from '@/article/dto/updateArticle.dto';
 import { IArticleResponse } from '@/article/types/articleReponse.interface';
 import { IArticlesReponse } from '@/article/types/articlesResponse.inteface';
+import { FollowEntity } from '@/profile/follow.entity';
 import { UserEntity } from '@/user/user.entity';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -17,6 +18,9 @@ export class ArticleService {
 
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
+
+    @InjectRepository(FollowEntity)
+    private readonly followRepository: Repository<FollowEntity>,
   ) {}
 
   async findAll(currentUserId: number, query: any): Promise<IArticlesReponse> {
@@ -95,6 +99,42 @@ export class ArticleService {
       articles: articlesWithFavorited,
       articlesCount,
     };
+  }
+
+  async getFeed(currentUserId: number, query: any): Promise<IArticlesReponse> {
+    const follows = await this.followRepository.find({
+      where: {
+        followerId: currentUserId,
+      },
+    });
+
+    const followingIds = follows.map((user) => user.followingId);
+
+    if (!follows.length) {
+      return { articles: [], articlesCount: 0 };
+    }
+
+    const queryBuilder = this.articleRepository
+      .createQueryBuilder('articles')
+      .leftJoinAndSelect('articles.author', 'author');
+
+    queryBuilder.andWhere('articles.authorId in (:...followingIds)', {
+      followingIds,
+    });
+
+    const articlesCount = await queryBuilder.getCount();
+
+    if (query.offset) {
+      queryBuilder.offset(query.offset);
+    }
+
+    if (query.limit) {
+      queryBuilder.limit(query.limit);
+    }
+
+    const articles = await queryBuilder.getMany();
+
+    return { articles, articlesCount };
   }
 
   async createArticle(user: UserEntity, createArticleDto: CreateArticleDto) {
